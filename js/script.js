@@ -24,7 +24,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "2.3.3";
+  const VERSION = "2.3.4";
   window.SwiperStarterKit = Object.freeze({ version: VERSION });
 
   const DEBUG = !!window.SWIPER_STARTER_DEBUG;
@@ -342,6 +342,29 @@
     }
   }
 
+  /** Slider UI that has no purpose when there is only one slide. */
+  const SINGLE_SLIDE_UI =
+    ".swiper-prev, .swiper-next, .swiper-bullet-wrapper, .swiper-drag-wrapper, " +
+    ".swiper-progress-bar-wrapper, .custom-slider-wrapper";
+
+  /** Hide (or restore) arrows/bullets/drag UI and mark the container. */
+  function toggleSingleSlideUI(container, isSingle) {
+    container.toggleAttribute("data-swiper-single", isSingle);
+    container.querySelectorAll(SINGLE_SLIDE_UI).forEach((el) => {
+      if (isSingle) {
+        if (!el.hasAttribute("data-swiper-single-hidden")) {
+          el.setAttribute("data-swiper-single-hidden", el.style.display || "");
+        }
+        el.style.display = "none";
+        el.setAttribute("aria-hidden", "true");
+      } else if (el.hasAttribute("data-swiper-single-hidden")) {
+        el.style.display = el.getAttribute("data-swiper-single-hidden");
+        el.removeAttribute("data-swiper-single-hidden");
+        el.removeAttribute("aria-hidden");
+      }
+    });
+  }
+
   /** Initialise a *single* Swiper instance inside its container. */
   function createSwiper(container) {
     const instanceOptions = getInstanceOptions(container);
@@ -484,6 +507,10 @@
       swiperConfig.loop = false;
       if (swiperConfig.keyboard) swiperConfig.keyboard.enabled = false;
     }
+    // Single slide: hide arrows, bullets and drag/progress UI (navigation is
+    // disabled above, so Swiper's own watchOverflow lock classes never apply).
+    // Inline display beats Webflow class styles; restored when slides > 1.
+    toggleSingleSlideUI(container, slidesCount <= 1);
 
     // keep mouse-wheel even when touch disabled, unless explicitly disabled
     if (swiperConfig.allowTouchMove === false && swiperConfig.mousewheel !== false) {
